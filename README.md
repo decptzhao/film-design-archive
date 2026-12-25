@@ -8,7 +8,7 @@ A digital museum of 35 mm film packaging, exploring how print, typography and pa
 
 [Interactive offline demo](docs/demo/index.html) (download/open locally).
 
-## What is open source?
+## What source is available?
 
 This repository contains original reconstruction tools, a neutral Blender studio, example fixtures and an offline WebGL viewer generator. Historical collection images and packaging artwork are **not** distributed here. See [rights policy](NOTICE.md).
 
@@ -55,4 +55,4 @@ The synthetic examples are fictional engineering test cartons. Inputs use an exp
 
 Engineering preview. The synthetic ten-carton batch passed 340 technical views, Blender/GLB re-open and the local checkpoint gate in the reference Linux environment. Only the closed-carton family is implemented; more die-cut structures need independent calibration. Visual and rights review must be explicit, even after technical tests pass.
 
-Code license: MIT. Third-party trademarks and artworks remain their holders' property.
+Code license: [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), a source-available license, not an OSI-approved open-source license. The earlier [initial MIT-licensed revision](https://github.com/decptzhao/film-design-archive/tree/755f1765df6a0b2e6f670dd677b81384e44e2c2b) remains available under its original terms. Third-party trademarks and artworks remain their holders' property. See [NOTICE.md](NOTICE.md) for scope.
