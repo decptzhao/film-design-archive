@@ -1,0 +1,2 @@
+# Contributing
+Use synthetic or explicitly redistributable fixtures. Include input calibration, expected behavior, and regression evidence in a pull request. Do not submit historical artwork without documented redistribution permission. Keep visual restoration separate from source evidence; never substitute reconstructed text as verified original. Test preview desktop and mobile interaction separately. For engine changes, invalidate affected cache signatures and run a complete synthetic batch.

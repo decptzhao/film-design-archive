@@ -1,0 +1,13 @@
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+film-work/
+private/
+examples/input/
+.env
+.env.*
+*.blend1
+*.zip
+*.glb
+.DS_Store

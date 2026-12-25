@@ -1,0 +1,1 @@
+{"name":"film-design-archive","version":"0.1.0","private":true,"description":"Film carton reconstruction and verification tools","license":"MIT","dependencies":{"@napi-rs/canvas":"^0.1.80","sharp":"^0.34.0"}}

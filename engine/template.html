@@ -1,0 +1,78 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><title>Film carton · 纸盒预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#282823;background:#f5f5f2;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}main{max-width:1120px;padding:28px 24px;margin:auto}header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:18px}h1{font-weight:650;font-size:clamp(24px,4vw,40px);letter-spacing:-1.6px;margin:0}header span{font-size:13px;color:#6d6e69;white-space:nowrap}.stage{position:relative;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 42% 37%,#bcbcb7,#8f918e);height:min(70vh,760px);min-height:390px;border:1px solid #d8d8d3}canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}#poster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}#hint{position:absolute;bottom:16px;left:18px;font-size:12px;color:#373a35;pointer-events:none;background:#eeefeaac;padding:7px 10px;border-radius:6px;backdrop-filter:blur(8px)}#zoom{position:absolute;top:14px;right:16px;font:12px ui-monospace,monospace;color:#262722;background:#eeefeaad;padding:7px 10px;border-radius:6px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}button{cursor:pointer;border:1px solid #d5d6d0;background:#fff;border-radius:7px;padding:11px 17px;font:inherit;font-size:14px;color:#353631;transition:.15s}button:hover{background:#eaeae6}button[aria-pressed=true]{background:#292b26;color:#fff;border-color:#292b26}.sep{width:1px;height:28px;background:#d5d6d0;margin:0 4px}.foot{font-size:12px;color:#73756e;margin-top:18px;line-height:1.65}#err{font-size:13px;color:#853b27;margin-top:10px}[hidden]{display:none!important}@media(max-width:600px){main{padding:20px 14px}.stage{height:62vh;min-height:340px}header{align-items:flex-start;flex-direction:column;gap:6px}.toolbar{gap:6px}button{padding:8px 12px}#hint{font-size:11px;left:10px;bottom:10px}.sep{display:none}}
+</style></head><body><main><header><h1>Film carton</h1><span>纸盒 · 写实模型 v03</span></header><div class="stage"><img id="poster" alt="新版纸盒渲染图"><canvas id="cv" aria-label="旋转检查纸盒三维模型"></canvas><span id="hint">拖动旋转 · 滚轮 / 双指缩放 · 双击复位</span><span id="zoom">100%</span></div>
+<div class="toolbar"><button id="reset" aria-pressed="true">默认角度</button><button id="front">正面</button><button id="back">背面</button><button id="side">侧面</button><button id="top">顶部</button><button id="bottom">底部</button><span class="sep"></span><button id="close">折角特写</button><button id="clay" aria-pressed="false">灰模</button></div><div id="err" role="status"></div><div class="foot">闭合纸盒模型 · 外折角半径 0.65 mm · 纸板厚 0.29 mm（视觉估值）<br>随旋转变化的实时 HDR 光照近似；用于检查形态与材质，不代表离线 Cycles 渲染的完全一致效果。</div></main>
+<script>
+const data=/*__PAYLOAD__*/;
+const $=id=>document.getElementById(id),canvas=$('cv'),poster=$('poster');poster.src='data:image/png;base64,'+data.poster;
+const norm=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n)},dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const bytes=str=>Uint8Array.from(atob(str),x=>x.charCodeAt(0)).buffer;
+let yaw=.51,pitch=.455,zoom=1,focus=[0,0,0],clay=false,dirty=true,gl=null,ready=false;
+let distance=143;
+function camera(w,h){
+ const cam=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)],rt=norm(cross([0,1,0],cam)),up=cross(cam,rt),aspect=w/h;
+ const f=1/Math.tan(15.7*Math.PI/180),sy=f*Math.min(1,aspect)*zoom,sx=sy/aspect;
+ const refCam=[Math.sin(.51)*Math.cos(.455),Math.sin(.455),Math.cos(.51)*Math.cos(.455)],refRt=norm(cross([0,1,0],refCam)),refUp=cross(refCam,refRt);
+ const lightRot=new Float32Array([0,1,2].flatMap(i=>refRt.map((x,j)=>x*rt[i]+refUp[j]*up[i]+refCam[j]*cam[i])));
+ const near=30,far=800,A=(far+near)/(far-near),B=-2*far*near/(far-near),t=distance+dot(cam,focus);
+ return {lightRot,eye:cam.map((x,i)=>x*distance+focus[i]),vp:new Float32Array([rt[0]*sx,up[0]*sy,-A*cam[0],-cam[0],rt[1]*sx,up[1]*sy,-A*cam[1],-cam[1],rt[2]*sx,up[2]*sy,-A*cam[2],-cam[2],-dot(rt,focus)*sx,-dot(up,focus)*sy,A*t+B,t])};
+}
+const VS=`#version 300 es
+precision highp float;layout(location=0) in vec3 pos;layout(location=1) in vec3 nor;layout(location=2) in vec2 uv;layout(location=3) in float mat;
+uniform mat4 vp;out vec3 N;out vec3 P;out vec2 UV;flat out int M;void main(){P=pos;N=nor;UV=uv;M=int(mat+.5);gl_Position=vp*vec4(pos,1.);}`;
+const FS=`#version 300 es
+precision highp float;in vec3 N;in vec3 P;in vec2 UV;flat in int M;uniform vec3 eye;uniform mat3 lightRot;uniform sampler2D atlas,irradiance,reflection;uniform bool clay;out vec4 color;
+const float PI=3.14159265;
+vec3 toLin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toRGB(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+vec2 envUV(vec3 d){return vec2(fract(atan(-d.z,d.x)/(2.*PI)+1.),acos(clamp(d.y,-1.,1.))/PI);}
+float rnd(vec3 v){v=fract(v*.1031);v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}
+void main(){
+
+ vec3 n=normalize(lightRot*N),v=normalize(lightRot*(eye-P));float rough=M==0?.64:M==1?.86:.89;
+ vec3 ink=toLin(texture(atlas,UV).rgb);
+ vec3 base=M==0?ink:M==1?vec3(.58,.51,.40):mix(vec3(.43,.34,.23),ink,.43);
+ if(clay){base=vec3(.62);rough=.72;}
+ // Physical lighting approximation: the same HDR is convolved offline into a
+ // cosine-weighted diffuse map and a rough specular lobe, in linear radiance.
+ vec3 envD=textureLod(irradiance,envUV(n),0.).rgb*3.*.42;
+ vec3 k=normalize(vec3(-.09,.124,.095)),f=normalize(vec3(.10,.044,.045));
+ float kd=max(dot(n,k),0.),fd=max(dot(n,f),0.);
+ vec3 light=envD+vec3(1.,.96,.91)*.76*kd+vec3(.92,.97,1.)*.31*fd+vec3(.22);
+ vec3 radiance=base*light;
+ vec3 refl=reflect(-v,n);
+ float F=(M==0?.027:.012)+(M==0?.055:.025)*pow(1.-max(dot(n,v),0.),5.);
+ vec3 es=textureLod(reflection,envUV(refl),0.).rgb*6.*.42;
+ vec3 h=normalize(k+v);float sh=pow(max(dot(n,h),0.),mix(22.,6.,rough));
+ radiance+=F*es*.62+vec3(M==0?.07:.017)*sh*kd+vec3(M==0?.014:0.);
+ // Subtle physical-scale micrograin, not a gray crease line or fake wear.
+ float detail=rnd(floor(P*19.));radiance*=1.+(detail-.5)*(M==0?.022:.08);
+ color=vec4(clamp(toRGB(radiance*.841),0.,1.),1.);
+}`;
+function program(vs,fs){let p=gl.createProgram();for(const [s,t] of [[vs,gl.VERTEX_SHADER],[fs,gl.FRAGMENT_SHADER]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;}
+function mesh(vb,ib){const va=gl.createVertexArray();gl.bindVertexArray(va);const v=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bufferData(gl.ARRAY_BUFFER,vb,gl.STATIC_DRAW);for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,[3,3,2,1][i],gl.FLOAT,false,36,[0,12,24,32][i])}const e=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ib,gl.STATIC_DRAW);return {va,count:ib.byteLength/4};}
+function tex(s,unit,repeat){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{let tx=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,repeat?gl.REPEAT:gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.generateMipmap(gl.TEXTURE_2D);resolve(tx)};im.onerror=reject;im.src='data:image/png;base64,'+s})}
+let pr,loc,box;
+async function init(){gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:false});if(!gl)throw Error('当前浏览器不支持 WebGL 2，显示高清静态预览。');pr=program(VS,FS);gl.useProgram(pr);loc={};for(const k of ['vp','eye','lightRot','atlas','irradiance','reflection','clay'])loc[k]=gl.getUniformLocation(pr,k);
+ box=mesh(bytes(data.verts),bytes(data.indices));
+
+ await Promise.all([tex(data.atlas,0,false),tex(data.diffuse,1,true),tex(data.specular,2,true)]);
+ gl.uniform1i(loc.atlas,0);gl.uniform1i(loc.irradiance,1);gl.uniform1i(loc.reflection,2);ready=true;poster.hidden=true;document.body.dataset.ready='webgl';dirty=true;requestAnimationFrame(tick);
+}
+/*__CPU__*/
+function tick(){if(dirty&&ready){if(cpu)drawCPU();else draw();dirty=false}requestAnimationFrame(tick)}
+function draw(){const dpi=Math.min(devicePixelRatio||1,2),w=Math.round(canvas.clientWidth*dpi),h=Math.round(canvas.clientHeight*dpi);if(!w||!h)return;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);let c=camera(w,h);gl.uniformMatrix4fv(loc.vp,false,c.vp);gl.uniform3fv(loc.eye,c.eye);gl.uniformMatrix3fv(loc.lightRot,false,c.lightRot);gl.uniform1i(loc.clay,clay?1:0);
+
+ gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.bindVertexArray(box.va);gl.drawElements(gl.TRIANGLES,box.count,gl.UNSIGNED_INT,0);gl.bindVertexArray(null);$('zoom').textContent=Math.round(zoom*100)+'%';
+}
+function view(id,y,p,z=1,t=[0,0,0]){yaw=y;pitch=p;zoom=z;focus=t;dirty=true;for(const b of document.querySelectorAll('.toolbar button:not(#clay)'))b.setAttribute('aria-pressed',String(b.id===id));}
+$('reset').onclick=()=>view('reset',.51,.455);$('front').onclick=()=>view('front',0,0);$('back').onclick=()=>view('back',Math.PI,.18);$('side').onclick=()=>view('side',Math.PI/2,0);$('top').onclick=()=>view('top',0,1.56);$('bottom').onclick=()=>view('bottom',0,-1.56);$('close').onclick=()=>view('close',.59,.48,2.0,[14,7,10]);$('clay').onclick=()=>{clay=!clay;$('clay').setAttribute('aria-pressed',String(clay));dirty=true;};
+function mag(x){zoom=Math.max(.55,Math.min(4,x));dirty=true;}
+let pointers=new Map(),prevDist=0;canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){let [a,b]=[...pointers.values()];prevDist=Math.hypot(a[0]-b[0],a[1]-b[1]);}};
+canvas.onpointermove=e=>{let last=pointers.get(e.pointerId);if(!last)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){let [a,b]=[...pointers.values()];let d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(prevDist>0)mag(zoom*d/prevDist);prevDist=d}else{yaw+=(last[0]-e.clientX)*.007;pitch=Math.max(-1.56,Math.min(1.56,pitch+(e.clientY-last[1])*.007));dirty=true;}};
+canvas.onpointercancel=canvas.onpointerup=e=>{pointers.delete(e.pointerId);prevDist=0};canvas.onwheel=e=>{e.preventDefault();mag(zoom*Math.exp(-e.deltaY*.001));};canvas.ondblclick=$('reset').onclick;
+new ResizeObserver(()=>dirty=true).observe(canvas);window.previewQA=()=>({yaw,pitch,zoom,distance,focus,clay,ready,error:gl?gl.getError():0,triangleCount:box?box.count/3:rawI.length/3});
+init().catch(e=>{console.warn(e.message);initCPU().catch(err=>{document.body.dataset.ready='poster';canvas.hidden=true;$('err').textContent='当前环境无法实时绘制，显示高清静态预览。';poster.hidden=false;for(const b of document.querySelectorAll('button'))b.disabled=true;});});
+</script></body></html>
