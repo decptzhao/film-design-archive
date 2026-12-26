@@ -1,20 +1,24 @@
-# Film Design Archive
+# Film Design Archive 胶卷设计档案
 
-A digital museum of 35 mm film packaging, exploring how print, typography and paperboard structure can be preserved as interactive objects. The focus is the **closed paper carton**: historically grounded artwork, rounded folds, real paper thickness, and responsive studio lighting rather than a flat cube. The film cartridge workflow is currently paused.
+**简体中文** · [English](README.en.md)
 
-胶卷设计档案：以 135 胶卷纸盒为核心的数字博物馆。保留刀板、印刷图稿、复原过程和可交互模型。旧盒磨损可进行克制修复，不凭空重绘未知信息。
+我一直很喜欢老胶卷盒的设计。在有限的包装空间里，过去的设计师通过文字、色彩和图形做出了很多有趣的设计，其中不少思路今天依然值得借鉴。
 
-![Original fictional demo carton](docs/demo/hero.jpg)
+随着胶卷逐渐淡出日常生活，我不希望这些包装设计也被遗忘。所以做了这个项目，希望为它们留下一份可以浏览、查找和回顾的数字档案。
 
-[Interactive offline demo](docs/demo/index.html) (download/open locally).
+项目目前以 **135 胶卷的合拢纸盒** 为核心，保留刀板、印刷图稿、复原过程和可交互模型。还原真实纸张厚度、圆润折角和随观察角度变化的光照，而非简单立方体。旧盒磨损可进行克制修复，不凭空重绘未知信息。胶卷暗盒流程暂时搁置。
 
-## What source is available?
+![原创虚构示例纸盒](docs/demo/hero.jpg)
 
-This repository contains original reconstruction tools, a neutral Blender studio, example fixtures and an offline WebGL viewer generator. Historical collection images and packaging artwork are **not** distributed here. See [rights policy](NOTICE.md).
+[交互式离线示例](docs/demo/index.html)（下载后在本地打开）。
 
-## Quick start
+## 仓库内容
 
-Linux reference environment: Python 3.11+, Node.js 20+, Blender 4.3+, Mesa EGL/GLES 3, ImageMagick 7, DejaVu Sans fonts.
+本仓库包含原创复原工具、中性 Blender 摄影棚、合成示例及离线 WebGL 查看器生成器。历史收藏图像与原包装图稿 **不在本仓库中分发**。请参阅[素材权利政策](NOTICE.md)。
+
+## 快速开始
+
+Linux 参考环境：Python 3.11+、Node.js 20+、Blender 4.3+、Mesa EGL/GLES 3、ImageMagick 7、DejaVu Sans 字体。
 
 ```sh
 python -m venv .venv
@@ -27,32 +31,32 @@ python film.py examples/input --round 1 --jobs 4
 python inspect_faces.py film-work/R01-new.json
 ```
 
-The synthetic examples are fictional engineering test cartons. Inputs use an explicit 300×360 registration grid and 10 individual source scans. See [input / workflow](docs/WORKFLOW.md). The archive is local; external storage and Figma require separately authorized connectors.
+合成示例为虚构工程校验纸盒。输入采用明确的 300×360 配准网格以及十张独立原始扫描图。详见[输入规范与工作流](docs/WORKFLOW.md)。档案存于本地；外部存储及 Figma 连接需要单独授权。
 
-## Project structure
+## 项目结构
 
-| Path | Purpose |
+| 路径 | 用途 |
 | --- | --- |
-| engine/ | Geometry, UV, ink restoration, lighting, Blender, WebGL and technical QA |
-| examples/ | Original synthetic fixture generator |
-| film.py | Per-item cache, preflight, independent ten-carton batch |
-| sync.py | Package verification and local Figma staging |
-| checkpoint.py | Durable round ledger and resume gates |
-| docs/ | Input specification, QA and contribution guide |
-| catalog.json | Empty public catalog; private production catalog is separate |
-| private/ and film-work/ | Local data, ignored by Git |
+| engine/ | 几何、UV、油墨复原、灯光、Blender、WebGL 与技术验收 |
+| examples/ | 原创合成校验样例生成器 |
+| film.py | 单品缓存、预检及十款纸盒独立批处理 |
+| sync.py | 成品包校验与本地 Figma 暂存 |
+| checkpoint.py | 持久化批次记录与断点恢复 |
+| docs/ | 输入规范、验收及贡献指南 |
+| catalog.json | 空白公开目录；私有生产目录另存 |
+| private/ 与 film-work/ | 本地数据，Git 已忽略 |
 
-## Design standards
+## 设计与复原标准
 
-- Preserve actual packaging design; differentiate restoration and reconstruction.
-- Keep original files immutable; retain intermediate print, die line and UV stages.
-- Physical folds with curvature and paper thickness; no cosmetic seams.
-- Perspective with stable rotation, view-dependent HDR lighting, no ground shadow.
-- Per-item technical QA is not evidence of historical identity, visual approval or permission to publish.
-- Every round has exactly ten unique variants; reuse verified inputs, never recount a replay.
+- 保留真实包装设计，明确区分修复与复原。
+- 原始素材不可变，保留印刷图、刀板、UV 等中间过程。
+- 物理折角有弧度，保留纸板厚度，避免非结构性分割线。
+- 透视稳定，光照随视角变化，关闭地面投影。
+- 单品技术验收不等于历史身份、视觉审核或公开素材授权。
+- 每轮十款不同版本；重复使用已核实输入，不重复计数。
 
-## Status
+## 当前状态
 
-Engineering preview. The synthetic ten-carton batch passed 340 technical views, Blender/GLB re-open and the local checkpoint gate in the reference Linux environment. Only the closed-carton family is implemented; more die-cut structures need independent calibration. Visual and rights review must be explicit, even after technical tests pass.
+工程预览阶段。Linux 参考环境中的十款合成纸盒已通过 340 个技术视图、Blender/GLB 重新打开和本地断点检查。目前仅实现合拢纸盒这一结构家族；其他刀板结构需独立校准。即便技术检查通过，也必须明确进行视觉与权利审核。
 
-Code license: [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), a source-available license, not an OSI-approved open-source license. The earlier [initial MIT-licensed revision](https://github.com/decptzhao/film-design-archive/tree/755f1765df6a0b2e6f670dd677b81384e44e2c2b) remains available under its original terms. Third-party trademarks and artworks remain their holders' property. See [NOTICE.md](NOTICE.md) for scope.
+代码许可：[MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，属于源码可用许可，而非 OSI 认可的开源许可。[最初 MIT 许可版本](https://github.com/decptzhao/film-design-archive/tree/755f1765df6a0b2e6f670dd677b81384e44e2c2b) 仍按其原许可提供。第三方商标及图稿仍由其权利人保有，详见 [NOTICE.md](NOTICE.md)。
